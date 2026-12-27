@@ -24,6 +24,24 @@ baseline; re-resolve its flagged `__DATA` slots from
 `Scripts/check_profiles.py` (it fails if a profile's device/build tuple is not
 also recognised by the RemoteCall table).
 
+## Registered, pending calibration
+
+These device/build pairs are in the target table so the app can name them, but
+their ANE carriers and RemoteCall globals are not calibrated for that build.
+`krw_init` refuses them before KASLR runs: nothing is exploited and nothing is
+written.
+
+| Device | iOS version | Build |
+| --- | --- | --- |
+| iPad Pro 12.9-inch 5th gen (`iPad13,8`) | 27.0.1 | `24A446` |
+| iPad Pro 12.9-inch 5th gen (`iPad13,9`) | 27.0.1 | `24A446` |
+
+Arming one means deriving `imageSize`, the trace ring, scratch, `__TEXT_EXEC`,
+the `host_statistics64` window and the bulk slots from that exact kernelcache,
+adding the carrier capability bits, and adding the matching RemoteCall tuple
+(`allproc`, `pid_hash_descriptor`, thread TRO layout) to
+`offsets_24a94425.h`.
+
 ## Usage
 
 1. Build and install `Fluidity.xcodeproj` on a supported device.

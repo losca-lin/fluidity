@@ -36,6 +36,7 @@ KVA_64BIT_PREFIXES = ("iPhone18,", "iPhone19,")
 
 READ_SINK_PAIRS = {(235, 236), (237, 238)}
 WRITE_PLANE_PAIRS = {(91, 92), (93, 94)}
+ARBITRARY_MAPPED_READ_NAME = "KRWCapabilityArbitraryMappedRead"
 HWX_MAGIC = 0xBEEFFACE
 HWX_VERSION = 0x80
 
@@ -141,11 +142,9 @@ def parse_remotecall_tuples(root: Path) -> set[tuple[str, str]]:
     return {(machine, build) for machine, build in pairs}
 
 
-def parse_readme_supported(root: Path) -> list[tuple[str, str, str]]:
-    """Rows of the README 'Supported devices' table: (label, build, machine)."""
-    readme = (root / "README.md").read_text()
+def _table_rows(text: str) -> list[tuple[str, str, str]]:
     rows = []
-    for line in readme.splitlines():
+    for line in text.splitlines():
         match = re.match(r"\|\s*([^|]+?)\s*\|\s*[^|]+?\s*\|\s*`([^`]+)`\s*\|", line)
         if not match:
             continue
@@ -155,6 +154,18 @@ def parse_readme_supported(root: Path) -> list[tuple[str, str, str]]:
             continue
         rows.append((label.strip(), build, machine.group(1)))
     return rows
+
+
+def parse_readme_tables(root: Path) -> tuple[list[tuple[str, str, str]],
+                                              list[tuple[str, str, str]]]:
+    """(supported, pending) rows of the README tables: (label, build, machine)."""
+    readme = (root / "README.md").read_text()
+    marker = "## Registered, pending calibration"
+    if marker in readme:
+        supported_text, pending_text = readme.split(marker, 1)
+    else:
+        supported_text, pending_text = readme, ""
+    return _table_rows(supported_text), _table_rows(pending_text)
 
 
 def check_hwx_template(root: Path, name: str, declared_size: int,
@@ -184,7 +195,7 @@ def check_profiles(root: Path, verbose: bool) -> list[str]:
     warnings: list[str] = []
     profiles = parse_profiles(root)
     remotecall = parse_remotecall_tuples(root)
-    readme_rows = parse_readme_supported(root)
+    readme_rows, pending_rows = parse_readme_tables(root)
     seen: dict[tuple[str, str], str] = {}
 
     for profile in profiles:
@@ -291,11 +302,28 @@ def check_profiles(root: Path, verbose: bool) -> list[str]:
                 f"README lists {label} on build {build} but the RemoteCall table does "
                 "not recognise the tuple")
 
+    # Registered-but-unarmed rows only promise a named profile: they must exist,
+    # must not claim carrier capabilities, and must not appear as supported.
+    capabilities = {str(item["machine"]) + "/" + str(item["build"]):
+                    str(item.get("capabilities", "")) for item in profiles}
+    for label, build, machine in pending_rows:
+        if (machine, build) not in seen:
+            problems.append(
+                f"README pending row {label} on build {build} has no profile entry")
+        if (machine, build) in {(m, b) for _, b, m in readme_rows}:
+            problems.append(
+                f"README lists {label} on build {build} as both supported and pending")
+        caps = capabilities.get(f"{machine}/{build}", "")
+        if ARBITRARY_MAPPED_READ_NAME in caps:
+            problems.append(
+                f"{label} is listed as pending but its profile claims carrier "
+                "capabilities; a pending entry must stay unarmed")
+
     if verbose:
         for warning in warnings:
             print(f"  warn {warning}")
         print(f"  ..  {len(profiles)} profiles, {len(remotecall)} RemoteCall tuples, "
-              f"{len(readme_rows)} README rows")
+              f"{len(readme_rows)} supported + {len(pending_rows)} pending rows")
     return problems
 
 
@@ -316,7 +344,8 @@ def main() -> int:
         for problem in problems:
             print(f"FAIL {problem}")
         return 1
-    print("PASS profiles are internally consistent; every README row has a profile and a RemoteCall tuple")
+    print("PASS profiles are internally consistent; supported rows have a profile and a "
+          "RemoteCall tuple, pending rows have a profile and no carrier bits")
     return 0
 
 

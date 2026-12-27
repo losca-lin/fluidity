@@ -730,6 +730,124 @@ static const KRWTargetProfile kProfiles[] = {
             "2b75edc7f48c90260ede274c2934d835d4e3f9b918fd11e82a9aca9c5af44d63",
         .zeroMapCount = 1,
     },
+    {
+        // iPad Pro 12.9-inch (5th generation, 2021, M1) - iPad13,8 (Wi-Fi) and
+        // iPad13,9 (Wi-Fi + Cellular), board J522AP / J522xAP, t8103.
+        //
+        // REGISTERED, NOT ARMED.  The M-series carrier path in this tree is the
+        // iPad16,1 entry above, so the ANE geometry (generic subtype-7
+        // sidecars, promoted-map read carrier, sink planes 235/236, UMAX
+        // 91/92, one bounded zero map) is inherited from it, and the kernel
+        // geometry below is that same M-series baseline.  Nothing here has
+        // been measured against kernelcache.release.iPad13,8 (24A446) yet, so
+        // the capability set deliberately omits every carrier bit: krw_init
+        // refuses the profile with "carriers are not calibrated" instead of
+        // running ANE carriers over addresses that belong to another kernel.
+        //
+        // To arm it: derive imageSize, trace ring, scratch, __TEXT_EXEC,
+        // host_statistics64 and the bulk slots from the exact 24A446
+        // iPad13,8 kernelcache, add the carrier capability bits, and add the
+        // matching RemoteCall tuple (allproc / pid_hash_descriptor /
+        // thread TRO layout) in offsets_24a94425.h.
+        .identifier = "ipad13,8-24A446",
+        .machine = "iPad13,8",
+        .build = "24A446",
+        .capabilities = KRWCapabilityPersistentLifecycle,
+        .staticKernelBase = 0xfffffff00700c000ULL,
+        .imageSize = 0x45a8000ULL,
+        .traceRingBase = 0xfffffff00b56e790ULL,
+        .traceRingCounter = 0xfffffff00b586790ULL,
+        .scratchBase = 0xfffffff00b583790ULL,
+        .scratchSize = 0x3000ULL,
+        .textExecBase = 0xfffffff00a840000ULL,
+        .textExecProbeSize = 0x100000ULL,
+        .hostVMInfo64ControlBase = 0xfffffff00b39c0f0ULL,
+        .hostVMInfo64DataBase = 0xfffffff00b42a650ULL,
+        .hostVMInfo64Size = 0x1a0,
+        .bulkReadControlBase = 0xfffffff00b39c1e0ULL,
+        .bulkReadDataBase = 0xfffffff00b42a8ecULL,
+        .bulkReadFlavor = 3,
+        .bulkReadCount = 4,
+        .bulkReadAckControlBase = 0xfffffff00b39c118ULL,
+        .bulkReadAckDataBase = 0xfffffff00b42a7f0ULL,
+        .bulkReadAckFlavor = 5,
+        .bulkReadAckCount = 12,
+        .readPostObjectLinkOffset = 0,
+        .readSinkLowPlane = 235,
+        .readSinkHighPlane = 236,
+        .hwxCPUSubtype = 7,
+        .readTemplate = "read_template",
+        .readTemplateSize = 65536,
+        .readTemplateSHA256 =
+            "40105d616b233d7cc629b5ab58f213d419ae00c2840d3d5771ce337b08cb1e24",
+        .writeTemplate = "write_max_template",
+        .writeTemplateSize = 81920,
+        .writeTemplateSHA256 =
+            "e42142a4703dc6f575eda8ce3b3044a77a4b35b51b22a731455c3585d188e280",
+        .writeLowPlane = 91,
+        .writeHighPlane = 92,
+        .exactBindVectorOffset = 0x160,
+        .exactWriteTemplate = "write_exact6_template",
+        .exactWriteTemplateSize = 81920,
+        .exactWriteTemplateSHA256 =
+            "8c176a4379c7c7ad30558ba5452c3f1f573f7b3bb430ddff48ae14a08cc8b636",
+        .zeroTemplate = "zero_template",
+        .zeroTemplateSize = 65536,
+        .zeroTemplateSHA256 =
+            "2b75edc7f48c90260ede274c2934d835d4e3f9b918fd11e82a9aca9c5af44d63",
+        .zeroMapCount = 1,
+    },
+    {
+        // iPad13,9 - the Wi-Fi + Cellular sibling of iPad13,8.  Same board
+        // family and the same registered-not-armed state; see the note above.
+        .identifier = "ipad13,9-24A446",
+        .machine = "iPad13,9",
+        .build = "24A446",
+        .capabilities = KRWCapabilityPersistentLifecycle,
+        .staticKernelBase = 0xfffffff00700c000ULL,
+        .imageSize = 0x45a8000ULL,
+        .traceRingBase = 0xfffffff00b56e790ULL,
+        .traceRingCounter = 0xfffffff00b586790ULL,
+        .scratchBase = 0xfffffff00b583790ULL,
+        .scratchSize = 0x3000ULL,
+        .textExecBase = 0xfffffff00a840000ULL,
+        .textExecProbeSize = 0x100000ULL,
+        .hostVMInfo64ControlBase = 0xfffffff00b39c0f0ULL,
+        .hostVMInfo64DataBase = 0xfffffff00b42a650ULL,
+        .hostVMInfo64Size = 0x1a0,
+        .bulkReadControlBase = 0xfffffff00b39c1e0ULL,
+        .bulkReadDataBase = 0xfffffff00b42a8ecULL,
+        .bulkReadFlavor = 3,
+        .bulkReadCount = 4,
+        .bulkReadAckControlBase = 0xfffffff00b39c118ULL,
+        .bulkReadAckDataBase = 0xfffffff00b42a7f0ULL,
+        .bulkReadAckFlavor = 5,
+        .bulkReadAckCount = 12,
+        .readPostObjectLinkOffset = 0,
+        .readSinkLowPlane = 235,
+        .readSinkHighPlane = 236,
+        .hwxCPUSubtype = 7,
+        .readTemplate = "read_template",
+        .readTemplateSize = 65536,
+        .readTemplateSHA256 =
+            "40105d616b233d7cc629b5ab58f213d419ae00c2840d3d5771ce337b08cb1e24",
+        .writeTemplate = "write_max_template",
+        .writeTemplateSize = 81920,
+        .writeTemplateSHA256 =
+            "e42142a4703dc6f575eda8ce3b3044a77a4b35b51b22a731455c3585d188e280",
+        .writeLowPlane = 91,
+        .writeHighPlane = 92,
+        .exactBindVectorOffset = 0x160,
+        .exactWriteTemplate = "write_exact6_template",
+        .exactWriteTemplateSize = 81920,
+        .exactWriteTemplateSHA256 =
+            "8c176a4379c7c7ad30558ba5452c3f1f573f7b3bb430ddff48ae14a08cc8b636",
+        .zeroTemplate = "zero_template",
+        .zeroTemplateSize = 65536,
+        .zeroTemplateSHA256 =
+            "2b75edc7f48c90260ede274c2934d835d4e3f9b918fd11e82a9aca9c5af44d63",
+        .zeroMapCount = 1,
+    },
 
 };
 

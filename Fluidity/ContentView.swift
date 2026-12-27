@@ -20,8 +20,11 @@ struct ContentView: View {
     @AppStorage("animSyncHome") private var syncHome = true
     @State private var phase: Phase = .idle
     @State private var autoRunsRemaining = 0
-    @State private var supported = FluidityIsSupportedDevice()
+    @State private var supportState = FluidityCurrentSupportState()
+    @State private var profileName: String = FluidityCurrentProfileName() ?? ""
     @State private var showLog = false
+
+    private var supported: Bool { supportState == .supported }
 
     private var isRunning: Bool {
         phase != .idle && phase != .done && phase != .failed
@@ -94,11 +97,21 @@ struct ContentView: View {
                 .padding(.vertical, 2)
             }
 
-            if !supported {
+            if supportState == .unsupported {
                 Section {
                     Label("Unsupported device or build", systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
                     Text("Fluidity supports iPhone19,4 / 24A94425, iPhone19,2 / 24A446, iPhone18,1 / 24B156, iPhone15,4 / 24B119 and iPhone15,3 / 24B119.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } header: {
+                    Text("Compatibility")
+                }
+            } else if supportState == .pendingCalibration {
+                Section {
+                    Label("Registered — carriers pending calibration", systemImage: "wrench.and.screwdriver.fill")
+                        .foregroundStyle(.orange)
+                    Text("\(profileName.isEmpty ? "This device" : profileName) is in the target table, but its ANE carriers and RemoteCall globals are not calibrated for this build yet. Applying stays disabled and nothing is written to the kernel.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } header: {
@@ -169,7 +182,8 @@ struct ContentView: View {
         .navigationTitle("Fluidity")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
-            supported = FluidityIsSupportedDevice()
+            supportState = FluidityCurrentSupportState()
+            profileName = FluidityCurrentProfileName() ?? ""
             applyArgumentOverrides()
             if CommandLine.arguments.contains("--auto-run") {
                 // Give the first frame a moment to render before starting.

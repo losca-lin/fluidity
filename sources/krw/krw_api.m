@@ -1,5 +1,7 @@
 #import "krw_internal.h"
 
+#import "target_profile.h"
+
 #import <mach/mach_time.h>
 #include <string.h>
 #include <sys/sysctl.h>
@@ -8,6 +10,24 @@ static KRWContext *gContext;
 static krw_log_block_t gLogger;
 static NSString *gLastError = @"";
 static const NSTimeInterval KRWDeinitQuiesceTimeout = 180.0;
+
+/// The registered-but-unarmed profiles (carrier calibration pending) must be
+/// rejected before the disclosure run, not after: a pending entry carries
+/// another kernel's geometry, and the disclosure alone costs a minute.
+static BOOL CurrentProfileIsPendingCalibration(void) {
+    char machine[64] = {0}, build[64] = {0};
+    size_t size = sizeof(machine) - 1;
+    if (sysctlbyname("hw.machine", machine, &size, NULL, 0) != 0) return NO;
+    size = sizeof(build) - 1;
+    if (sysctlbyname("kern.osversion", build, &size, NULL, 0) != 0) return NO;
+    NSString *machineName = [NSString stringWithUTF8String:machine];
+    NSString *buildName = [NSString stringWithUTF8String:build];
+    if (!machineName || !buildName) return NO;
+    const KRWTargetProfile *profile =
+        KRWTargetProfileFind(machineName, buildName);
+    return profile &&
+        !(profile->capabilities & KRWCapabilityArbitraryMappedRead);
+}
 
 static NSRecursiveLock *GlobalLock(void) {
     static NSRecursiveLock *lock;
@@ -194,6 +214,11 @@ int krw_init(krw_log_block_t logger) {
     [lock lock];
     @try {
         if (logger) gLogger = [logger copy];
+        if (CurrentProfileIsPendingCalibration()) {
+            return SetError(KRWStatusNotReady,
+                @"this device/build is registered but its ANE carriers are not "
+                @"calibrated yet; nothing was run and nothing was written");
+        }
         if (!gContext) {
             gContext = [[KRWContext alloc] initWithLogger:gLogger];
         }

@@ -2,6 +2,9 @@
 #import "remotecall/duo_milestone.h"
 #import "remotecall/duo_worker_io.h"
 #import "krw.h"
+#import "target_profile.h"
+
+#import <sys/sysctl.h>
 
 static void FluidityLog(NSString *line)
 {
@@ -41,6 +44,33 @@ static void ReportRemoteCallStage(void (^report)(FluidityPhase),
 BOOL FluidityIsSupportedDevice(void)
 {
     return krw_duo_remotecall_milestone_is_supported() != NO;
+}
+
+static const KRWTargetProfile *FluidityCurrentProfile(void)
+{
+    char machine[64] = {0}, build[64] = {0};
+    size_t size = sizeof(machine) - 1;
+    if (sysctlbyname("hw.machine", machine, &size, NULL, 0) != 0) return NULL;
+    size = sizeof(build) - 1;
+    if (sysctlbyname("kern.osversion", build, &size, NULL, 0) != 0) return NULL;
+    return KRWTargetProfileFind(@(machine), @(build));
+}
+
+FluiditySupportState FluidityCurrentSupportState(void)
+{
+    if (FluidityIsSupportedDevice()) return FluiditySupportStateSupported;
+    const KRWTargetProfile *profile = FluidityCurrentProfile();
+    if (profile &&
+        !(profile->capabilities & KRWCapabilityArbitraryMappedRead)) {
+        return FluiditySupportStatePendingCalibration;
+    }
+    return FluiditySupportStateUnsupported;
+}
+
+NSString *FluidityCurrentProfileName(void)
+{
+    const KRWTargetProfile *profile = FluidityCurrentProfile();
+    return profile ? KRWTargetProfileName(profile) : @"";
 }
 
 static BOOL RunAnimationSpeed(BOOL enabled, double openSpeed,
