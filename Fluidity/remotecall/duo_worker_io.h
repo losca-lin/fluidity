@@ -19,7 +19,10 @@ typedef struct {
     uint64_t triggerValue;
     uint64_t restoreAddress[2];
     uint64_t restoreValue[2];
-    uint64_t reserved[2];
+    // A16/H15G CPU AST kick: cpu_data base and matching target thread.
+    // Zero on x1 targets (the x1 path sets triggerAddress/triggerValue only).
+    uint64_t kickCpuData;
+    uint64_t kickTargetThread;
 } RCDuoTROPostWakePlan;
 
 typedef struct {

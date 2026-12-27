@@ -14,7 +14,7 @@ typedef NS_ENUM(NSInteger, FluidityPhase) {
 };
 
 /// YES only on device/build pairs with an exact Terminus profile and an exact
-/// arm64e.x1 RemoteCall offset table.
+/// RemoteCall offset table (arm64e.x1 and A16/H15G 24B119).
 BOOL FluidityIsSupportedDevice(void);
 
 /// Runs KASLR, the kernel exploit (via the KRW engine), and then applies
